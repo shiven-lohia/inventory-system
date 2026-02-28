@@ -7,6 +7,8 @@ import (
 
 	"github.com/shiven-lohia/inventory-system/internal/handler"
 	"github.com/shiven-lohia/inventory-system/internal/middleware"
+	"github.com/shiven-lohia/inventory-system/internal/repository"
+	"github.com/shiven-lohia/inventory-system/internal/service"
 )
 
 func main() {
@@ -15,12 +17,15 @@ func main() {
 	// http.HandleFunc("/products/", handler.ProductsHandler)
 	// http.HandleFunc("/products", handler.ProductsHandler)
 
+	repo := repository.NewMapProductRepository()
+	productService := service.NewProductService(repo)
+	productHandler := handler.NewProductHandler(productService)
 	
 	mux := http.NewServeMux()
 	
 	mux.HandleFunc("/hello-world", handler.HelloHandler)
-	mux.HandleFunc("/products", handler.ProductsHandler)
-	mux.HandleFunc("/products/", handler.ProductsHandler)
+	mux.HandleFunc("/products", productHandler.ProductsHandler)
+	mux.HandleFunc("/products/", productHandler.ProductsHandler)
 	
 	loggedMux := middleware.LoggingMiddleware(mux)
 	

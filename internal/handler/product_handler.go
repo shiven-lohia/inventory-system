@@ -9,20 +9,30 @@ import (
 	"github.com/shiven-lohia/inventory-system/internal/service"
 )
 
-func ProductsHandler(w http.ResponseWriter, r *http.Request) {
+type ProductHandler struct {
+	service *service.ProductService
+}
+
+func NewProductHandler(service *service.ProductService) *ProductHandler {
+	return &ProductHandler{
+		service: service,
+	}
+}
+
+func (h *ProductHandler) ProductsHandler(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(r.URL.Path, "/products/") {
 
 		switch r.Method {
 
 		case http.MethodGet:
-			GetProductByIDHandler(w, r)
+			h.GetProductByIDHandler(w, r)
 
 		case http.MethodPut:
-			UpdateProductHandler(w, r)
+			h.UpdateProductHandler(w, r)
 
 		case http.MethodDelete:
-			DeleteProductHandler(w, r)
+			h.DeleteProductHandler(w, r)
 
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -34,25 +44,25 @@ func ProductsHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 
 	case http.MethodGet:
-		GetProductHandler(w, r)
+		h.GetProductHandler(w, r)
 
 	case http.MethodPost:
-		CreateProductHandler(w, r)
+		h.CreateProductHandler(w, r)
 
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
 }
 
-func GetProductHandler(w http.ResponseWriter, r *http.Request) {
-	products := service.GetAllProducts()
+func (h *ProductHandler) GetProductHandler(w http.ResponseWriter, r *http.Request) {
+	products, _ := h.service.GetAllProducts()
 
 	w.Header().Set("Content-Type", "application/json")
 
 	json.NewEncoder(w).Encode(products)
 }
 
-func CreateProductHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ProductHandler) CreateProductHandler(w http.ResponseWriter, r *http.Request) {
 	var product domain.Product
 
 	err := json.NewDecoder(r.Body).Decode(&product)
@@ -61,7 +71,7 @@ func CreateProductHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	createdProduct, err := service.CreateProduct(product)
+	createdProduct, err := h.service.CreateProduct(product)
 	if(err!=nil) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -73,11 +83,11 @@ func CreateProductHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(createdProduct)
 }
 
-func GetProductByIDHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ProductHandler) GetProductByIDHandler(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/products/")
-	product, exists := service.GetProductById(id)
 
-	if(!exists) {
+	product, err := h.service.GetProductById(id)
+	if(err!=nil) {
 		http.Error(w, "Product not found", http.StatusNotFound)
 		return
 	}
@@ -86,7 +96,7 @@ func GetProductByIDHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(product)
 }
 
-func UpdateProductHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ProductHandler) UpdateProductHandler(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/products/")
 
 	var product domain.Product
@@ -97,7 +107,7 @@ func UpdateProductHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updatedProduct, err := service.UpdateProduct(id, product)
+	updatedProduct, err := h.service.UpdateProduct(id, product)
 	if(err!=nil) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
@@ -107,10 +117,10 @@ func UpdateProductHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(updatedProduct)
 }
 
-func DeleteProductHandler(w http.ResponseWriter, r *http.Request) {
+func (h *ProductHandler) DeleteProductHandler(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimPrefix(r.URL.Path, "/products/")
 
-	err := service.DeleteProduct(id)
+	err := h.service.DeleteProduct(id)
 	if(err!=nil) {
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return

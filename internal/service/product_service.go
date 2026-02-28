@@ -3,11 +3,22 @@ package service
 import (
 	"errors"
 	"github.com/shiven-lohia/inventory-system/internal/domain"
+	"github.com/shiven-lohia/inventory-system/internal/repository"
 )
 
-var ProductStore = map[string]domain.Product{}
+type ProductService struct {
+	repo repository.ProductRepository
+}
 
-func CreateProduct(p domain.Product) (domain.Product, error) {
+func NewProductService(repo repository.ProductRepository) *ProductService {
+	return &ProductService{
+		repo: repo,
+	}
+}
+
+// var ProductStore = map[string]domain.Product{}
+
+func (s *ProductService) CreateProduct(p domain.Product) (domain.Product, error) {
 
 	if p.Name == "" {
 		return domain.Product{}, errors.New("Name is required")
@@ -21,49 +32,34 @@ func CreateProduct(p domain.Product) (domain.Product, error) {
 		return domain.Product{}, errors.New("Quantity cannot be negative")
 	}
 
-	ProductStore[p.ID] = p
-	return p,nil
+	return s.repo.Create(p)
 }
 
-func GetAllProducts() []domain.Product {
+func (s *ProductService) GetAllProducts() ([]domain.Product, error) {
+	return s.repo.GetAll()
+}
 
-	products := []domain.Product{}
+func (s *ProductService) GetProductById(id string) (domain.Product, error) {
+	return s.repo.GetByID(id)
+}
 
-	for _, product := range ProductStore {
-		products = append(products, product)
+func (s *ProductService) UpdateProduct(id string, p domain.Product) (domain.Product, error) {
+
+	if p.Name == "" {
+		return domain.Product{}, errors.New("name is required")
 	}
 
-	return products
-}
-
-func GetProductById(id string) (domain.Product, bool) {
-
-	product, exists := ProductStore[id]
-
-	return product, exists
-}
-
-func UpdateProduct(id string, p domain.Product) (domain.Product, error) {
-	_, exists := ProductStore[id]
-
-	if(!exists) {
-		return domain.Product{}, errors.New("Product not found")
+	if p.Price <= 0 {
+		return domain.Product{}, errors.New("price must be greater than 0")
 	}
 
-	p.ID = id
-	ProductStore[id] = p
-
-	return p, nil
-}
-
-func DeleteProduct(id string) error {
-	_, exists := ProductStore[id]
-
-	if(!exists) {
-		return errors.New("Product not found")
+	if p.Quantity < 0 {
+		return domain.Product{}, errors.New("quantity cannot be negative")
 	}
 
-	delete(ProductStore, id)
+	return s.repo.Update(id, p)
+}
 
-	return nil
+func (s *ProductService) DeleteProduct(id string) error {
+	return s.repo.Delete(id)
 }
